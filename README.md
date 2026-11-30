@@ -76,9 +76,9 @@ The project uses a **Logistic Regression** model trained on HR analytics data.
 ## Installation
 
 ```bash
-git clone https://github.com/your-username/employee-attrition-project.git
+git clone https://github.com/rajesh5792/EMPLOYEE-ATTRITION-PROJECT.git
 
-cd employee-attrition-project
+cd EMPLOYEE-ATTRITION-PROJECT
 
 pip install -r requirements.txt
 
@@ -112,7 +112,7 @@ The application is deployed using **Streamlit Community Cloud**.
 
 ### Live Demo
 
-[Open Employee Attrition Dashboard](https://your-app-name.streamlit.app)
+[Open Employee Attrition Dashboard](https://employee-attrition-project-t3lxhyhtvyrzsyerwth2ht.streamlit.app/)
 
 ---
 

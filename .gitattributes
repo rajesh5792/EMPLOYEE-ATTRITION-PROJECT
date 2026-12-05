@@ -1,0 +1,15 @@
+# Automatically normalize text files
+* text=auto
+
+# Python and project files
+*.py text eol=lf
+*.ipynb text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.csv text eol=lf
+
+# Binary files
+*.pkl binary
+*.png binary
+*.jpg binary
+*.jpeg binary

@@ -1,24 +1,82 @@
-import streamlit as st
 import pickle
+from pathlib import Path
+
+import streamlit as st
 import pandas as pd
-import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 from PIL import Image
 
-# Load model
-with open('model.pkl', 'rb') as f:
-    lr = pickle.load(f)
 
-df = pd.read_csv("HR-Employee-Attrition.csv")
+# Project paths
+BASE_DIR = Path(__file__).resolve().parent
 
-# Page config
-icon = Image.open("logo.png")
+MODEL_PATH = BASE_DIR / "models" / "model.pkl"
+DATA_PATH = BASE_DIR / "data" / "HR-Employee-Attrition.csv"
+LOGO_PATH = BASE_DIR / "assets" / "logo.png"
+
+
+# Page configuration
 st.set_page_config(
     page_title="Employee Attrition Predictor",
-    page_icon=icon,
+    page_icon=Image.open(LOGO_PATH),
     layout="wide"
 )
+
+
+# Load trained model
+@st.cache_resource
+def load_model():
+    with open(MODEL_PATH, "rb") as f:
+        return pickle.load(f)
+
+
+# Load dataset
+@st.cache_data
+def load_data():
+    return pd.read_csv(DATA_PATH)
+
+
+lr = load_model()
+df = load_data()
+
+# Shared chart rendering
+
+def render_position_chart(column, value, title, bins=30, categorical=False):
+    fig, ax = plt.subplots(figsize=(4, 2))
+    try:
+        if categorical:
+            sns.countplot(data=df, x=column, hue="Attrition",
+                          order=[1, 2, 3, 4], ax=ax)
+            position = value - 1
+        else:
+            sns.histplot(data=df, x=column, hue="Attrition",
+                         kde=True, bins=bins, ax=ax)
+            position = value
+
+        legend = ax.get_legend()
+        if legend is not None:
+            handles = list(legend.legend_handles)
+            labels = [item.get_text() for item in legend.get_texts()]
+        else:
+            handles, labels = ax.get_legend_handles_labels()
+
+        marker = ax.axvline(position, color="red", linestyle="--",
+                            linewidth=2, label="Current Employee")
+        ax.legend(handles=handles + [marker],
+                  labels=labels + ["Current Employee"],
+                  title="Attrition", fontsize=7, title_fontsize=8)
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(axis="both", labelsize=8)
+        ax.xaxis.label.set_size(8)
+        ax.yaxis.label.set_size(8)
+        fig.tight_layout()
+
+        _, graph_col, _ = st.columns([1, 2, 1])
+        with graph_col:
+            st.pyplot(fig, width="content")
+    finally:
+        plt.close(fig)
 
 # =========================================
 # TITLE SECTION
@@ -237,6 +295,8 @@ Logistic Regression was selected because:
     """)
     st.markdown("---")
 
+    st.caption("The original model accuracy is reported for an imbalanced dataset. Accuracy alone does not establish reliable attrition detection. Risk categories use heuristic thresholds: low (up to 10%), medium (above 10% up to 20%), and high (above 20%). These thresholds are not validated for HR decisions.")
+
     st.subheader("Prediction Workflow")
 
     st.write("""
@@ -416,116 +476,24 @@ elif st.session_state.page == "Dashboard":
             "Work-Life"
         ])
 
-        # =========================================
-        # AGE TAB
-        # =========================================
-
         with tab1:
-
-            fig1, ax1 = plt.subplots(figsize=(4,2))
-
-            sns.histplot(
-                data=df,
-                x='Age',
-                hue='Attrition',
-                kde=True,
-                bins=30,
-                ax=ax1
-            )
-
-            ax1.axvline(
-                age,
-                color='red',
-                linestyle='--',
-                linewidth=2,
-                label='Current Employee'
-            )
-
-            ax1.set_title("Employee Age Position")
-            ax1.title.set_size(10)
-
-            ax1.tick_params(labelsize=8)
-
-            ax1.legend(fontsize=7)
-
-            graph_col1, graph_col2, graph_col3 = st.columns([1,2,1])
-
-            with graph_col2:
-                st.pyplot(fig1, use_container_width=False)
-
-        # =========================================
-        # INCOME TAB
-        # =========================================
+            render_position_chart("Age", age, "Employee Age Position")
 
         with tab2:
-
-            fig2, ax2 = plt.subplots(figsize=(4,2))
-
-            sns.histplot(
-                data=df,
-                x='MonthlyIncome',
-                hue='Attrition',
-                kde=True,
-                bins=30,
-                ax=ax2
-            )
-
-            ax2.axvline(
-                income,
-                color='red',
-                linestyle='--',
-                linewidth=2,
-                label='Current Employee'
-            )
-
-            ax2.set_title("Employee Monthly Income Position")
-            ax2.title.set_size(10)
-
-            ax2.tick_params(labelsize=8)
-
-            ax2.legend(fontsize=7)
-
-            graph_col1, graph_col2, graph_col3 = st.columns([1,2,1])
-
-            with graph_col2:
-                st.pyplot(fig2, use_container_width=False)
-
-        # =========================================
-        # YEARS TAB
-        # =========================================
+            render_position_chart("MonthlyIncome", income,
+                                  "Employee Monthly Income Position")
 
         with tab3:
+            render_position_chart("YearsAtCompany", years,
+                                  "Years at Company Position", bins=20)
 
-            fig3, ax3 = plt.subplots(figsize=(4,2))
+        with tab4:
+            render_position_chart("JobSatisfaction", job_satisfaction,
+                                  "Job Satisfaction Position", categorical=True)
 
-            sns.histplot(
-                data=df,
-                x='YearsAtCompany',
-                hue='Attrition',
-                kde=True,
-                bins=20,
-                ax=ax3
-            )
-
-            ax3.axvline(
-                years,
-                color='red',
-                linestyle='--',
-                linewidth=2,
-                label='Current Employee'
-            )
-
-            ax3.set_title("Years at Company Position")
-            ax3.title.set_size(10)
-
-            ax3.tick_params(labelsize=8)
-
-            ax3.legend(fontsize=7)
-
-            graph_col1, graph_col2, graph_col3 = st.columns([1,2,1])
-
-            with graph_col2:
-                st.pyplot(fig3, use_container_width=False)
+        with tab5:
+            render_position_chart("WorkLifeBalance", work_life,
+                                  "Work Life Balance Position", categorical=True)
 
         # =========================================
         # RECOMMENDATION SECTION
